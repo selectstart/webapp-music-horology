@@ -238,6 +238,31 @@ export const TRACKER = {
 } as const;
 
 /* ────────────────────────────────────────────────────────────────────
+ * TOUCH (3D view) → THE SONG
+ * Hold the balance to drag the song to a stop, flick it to restart, wind
+ * the crown to start a stopped watch, set the regulator to change speed.
+ * ──────────────────────────────────────────────────────────────────── */
+export const TOUCH = {
+  /** Seconds a finger on the balance takes to stop a song at full speed. */
+  DRAG_S: 0.7,
+  /** Seconds to get back to speed when let go before it has stopped. */
+  RECOVER_S: 0.5,
+  /** Seconds the song takes to come up to speed after a flick. */
+  START_S: 0.6,
+  /** A swing this wide counts as full speed when the stopped balance is
+   *  turned by hand, which moves the song along with it. */
+  HAND_SWING_DEG: 250,
+  /** Clicks of the crown that set a stopped watch going, and what each
+   *  adds to the power reserve. */
+  START_CLICKS: 6,
+  RESERVE_PER_CLICK: 0.05,
+  /** Seconds the reserve holds after the last click before it drains. */
+  RESERVE_HOLD_S: 2.5,
+  /** Song speed with the regulator fully over; slowest is 1 / this. */
+  FASTEST: 1.25,
+} as const;
+
+/* ────────────────────────────────────────────────────────────────────
  * SILENCE / SONG END → WIND-DOWN
  * The movement loses power: rate stretches, amplitude dies, beats stop.
  * Hacking seconds, literally.

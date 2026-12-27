@@ -1,4 +1,4 @@
-import { COMPLICATIONS as C, CALIBER } from '../mappings';
+import { COMPLICATIONS as C, CALIBER, TOUCH } from '../mappings';
 import { Spring } from './physics';
 
 /* ── Complication docking positions (free plate real estate) ────────── */
@@ -35,6 +35,8 @@ export class Complications {
   private moonDrift = 0;
   private reserve = 0;
   private reserveHand = new Spring(0, 4, 0.9);
+  /** Seconds left before a hand-wound spring starts to run down. */
+  private reserveHold = 0;
   private dateN = 0;
   private dateOffs = [new Spring(0, C.DATE_STIFFNESS, C.DATE_DAMPING), new Spring(0, C.DATE_STIFFNESS, C.DATE_DAMPING)];
 
@@ -59,6 +61,16 @@ export class Complications {
   /** Moon disc drift angle, exposed so the drive wheel can mesh it. */
   get moonDriftDeg(): number {
     return this.moonDrift;
+  }
+
+  /** Where the power reserve hand stands, 0 (empty) to 1 (full). */
+  get reserve01(): number {
+    return this.reserveHand.value;
+  }
+
+  /** What the song has called up, for the movement in 3D to act on. */
+  get called(): { chrono: boolean; moon: boolean; date: number } {
+    return { chrono: this.chronoOn, moon: this.moonOn, date: this.dateN };
   }
 
   get jewels(): number {
@@ -106,7 +118,14 @@ export class Complications {
     this.setMoon(false);
   }
 
-  update(dt: number, running: boolean, bass01: number): void {
+  /** Wind the mainspring by hand. */
+  wind(amount: number): void {
+    this.reserve = Math.min(1, this.reserve + amount);
+    this.reserveHold = TOUCH.RESERVE_HOLD_S;
+  }
+
+  /** `rate` is the song's speed: 0 while a hand holds the balance. */
+  update(dt: number, running: boolean, bass01: number, rate = 1): void {
     // ── chronograph (30-min totaliser + column-wheel lever) ──
     // (The centre sweep belongs to the renderer now — it is strictly
     // geared to the escape wheel, not a complication.)
@@ -115,7 +134,7 @@ export class Complications {
       'transform',
       `rotate(${(-16 + 30 * Math.min(1.15, eng)).toFixed(2)} ${SUB.x + SUB.r + 18} ${SUB.y})`,
     );
-    if (this.chronoOn && running) this.chronoElapsed += dt;
+    if (this.chronoOn && running) this.chronoElapsed += dt * rate;
     if (this.chronoOn) {
       this.subHand.snapTo((this.chronoElapsed / 60) * 12); // 12°/min on a 30-min dial
     } else {
@@ -125,14 +144,16 @@ export class Complications {
 
     // ── moonphase ──
     const rise = this.moonEngage.step(this.moonOn ? 1 : 0, dt);
-    if (this.moonOn && running) this.moonDrift += (360 / C.MOON_PERIOD_S) * dt;
+    if (this.moonOn && running) this.moonDrift += (360 / C.MOON_PERIOD_S) * dt * rate;
     const dy = (1 - rise) * (MOON.r + 30);
     this.moonG.setAttribute('transform', `translate(0 ${dy.toFixed(2)})`);
     this.moonSelf.setAttribute('transform', `rotate(${this.moonDrift.toFixed(2)} ${MOON.x} ${MOON.y + 14})`);
 
     // ── power reserve ──
     if (running) {
-      this.reserve += (bass01 * C.RESERVE_CHARGE_PER_S - C.RESERVE_DRAIN_PER_S) * dt;
+      this.reserve += (bass01 * C.RESERVE_CHARGE_PER_S - C.RESERVE_DRAIN_PER_S) * dt * rate;
+    } else if (this.reserveHold > 0) {
+      this.reserveHold -= dt;
     } else {
       this.reserve -= C.RESERVE_COLLAPSE_PER_S * dt;
     }
