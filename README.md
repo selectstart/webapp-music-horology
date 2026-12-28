@@ -33,6 +33,9 @@ Both modes use rolling-peak normalisation so quiet masters, loud masters, and AG
 | **Power reserve** | Bass energy | Fan-type indicator, bass-charged, passively drains at 0.03/s; collapses at 10× rate on silence |
 | **Big date** | Section boundaries | Twin digit windows with gold bezels; only the disc that changed numerically snaps |
 
+### 3D view
+Add `?3d` to the URL for the whole movement as a real 3D model: turn it around, hold the balance to stop the song, wind the crown, set the regulator, or take it apart into 35 pieces. Works with mouse or touch. Details are under [Running locally](#running-locally).
+
 ### Lighting & Materials
 - **Pointer-following bench lamp** — move your mouse to reposition the light source; all metal surfaces (bridges, wheels, jewels, hands) react via shared SVG gradient definitions, not per-element filters, so the scene runs at 60 fps
 - **Spectral material shift** — treble-heavy passages shift the train toward cool rhodium; bass-heavy passages warm it to rose gold; τ = 2.5 s
@@ -104,7 +107,8 @@ Every audio→mechanism mapping lives in [`src/mappings.ts`](src/mappings.ts) �
 ## Tech stack
 
 - **Vite + TypeScript** — no framework, vanilla DOM
-- **SVG + requestAnimationFrame** — all rendering; no canvas, no WebGL
+- **SVG + requestAnimationFrame** — all rendering of the drawn movement; no canvas, no WebGL
+- **Three.js** — the 3D movement only, loaded when `?3d` is used
 - **Web Audio API** — AnalyserNode, OfflineAudioContext, MediaRecorder, MediaStreamAudioDestination
 - **Meyda** — real-time RMS, spectral centroid, Bark-band loudness
 - **web-audio-beat-detector** — file-mode BPM detection
