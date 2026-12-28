@@ -11,8 +11,11 @@ import { RAD, rotate, type Pt } from './outline';
  *  screen. */
 type Up = [number, number, number];
 
-/** Lamp travel for a given tilt: about 20° takes it from side to side. */
-const GAIN = 3;
+/** Lamp travel for a given tilt: about 30° takes it from side to side. */
+const GAIN = 2;
+/** Lamp travel that is ignored, about 1° of tilt. A hand is never quite
+ *  still, and polished metal shows the slightest movement of the light. */
+const TREMOR = 0.035;
 /** The way the phone is held becomes the new middle over this long, s. */
 const SETTLE = 9;
 
@@ -34,8 +37,16 @@ export function lampShift(rest: Up, now: Up, screen: number): Pt {
   return rotate([x * GAIN, y * GAIN], screen);
 }
 
+/** Trail `goal` by a short lead, so that small movements are lost. */
+export function follow(at: Pt, goal: Pt): Pt {
+  const [x, y] = [goal[0] - at[0], goal[1] - at[1]];
+  const k = Math.max(0, 1 - TREMOR / Math.max(TREMOR, Math.hypot(x, y)));
+  return [at[0] + x * k, at[1] + y * k];
+}
+
 export class Tilt {
   private rest: Up | null = null;
+  private at: Pt = [0, 0];
   private last = 0;
 
   /** `move` gets the lamp's travel from its usual place, -1..1. */
@@ -75,6 +86,7 @@ export class Tilt {
     this.rest = this.rest.map((v, i) => v + (up[i] - v) * k) as Up;
     this.last = now;
     const [x, y] = lampShift(this.rest, up, screen.orientation?.angle ?? 0);
-    this.move(Math.max(-1, Math.min(1, x)), Math.max(-1, Math.min(1, y)));
+    this.at = follow(this.at, [Math.max(-1, Math.min(1, x)), Math.max(-1, Math.min(1, y))]);
+    this.move(...this.at);
   }
 }

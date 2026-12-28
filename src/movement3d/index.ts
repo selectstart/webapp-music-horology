@@ -846,7 +846,7 @@ export class Movement3D {
     this.parts.timingStretch.value =
       step > 1e-6 ? Math.min(1.6, (Math.max(1, Math.round(TIMING_WIDTH / step)) * step) / TIMING_WIDTH) : 1;
     const lampAt = 900 + TOP * 1.1 * this.apart.at;
-    this.lens.shoot(this.scene, this.camera, focus + this.focusPull, (e) => {
+    this.lens.shoot(this.scene, this.camera, focus + this.focusPull, this.apart.at === this.apart.goal, (e) => {
       this.pose(f.phase - (1 - e.time) * open, f.amplitudeDeg);
       this.key.position
         .copy(lamp)
