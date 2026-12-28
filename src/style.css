@@ -206,7 +206,7 @@ body.dragging #prompt {
   opacity: 1;
 }
 
-/* ── 3D movement (?3d) ── */
+/* ── 3D movement ── */
 
 #movement3d {
   container: picture / size;

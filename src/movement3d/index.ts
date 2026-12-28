@@ -190,7 +190,9 @@ export class Movement3D {
   private part = { called: '', since: Infinity };
 
   constructor(private host: HTMLElement, private hooks: Movement3DHooks) {
-    this.renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
+    // Without a graphics chip this would run at a crawl: better to fail
+    // and leave the drawn movement in charge.
+    this.renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance', failIfMajorPerformanceCaveat: true });
     const r = this.renderer;
     r.autoClear = false;
     r.toneMapping = THREE.ACESFilmicToneMapping;
@@ -321,6 +323,12 @@ export class Movement3D {
     this.resizer = new ResizeObserver(() => this.resize());
     this.resizer.observe(host);
     this.resize();
+  }
+
+  /** Wait for this before the first update, or that freezes the page for
+   *  seconds on a first visit. */
+  prepare(): Promise<void> {
+    return this.lens.prepare(this.scene, this.camera);
   }
 
   private lookAt(view: Movement3DView): THREE.Vector3 {

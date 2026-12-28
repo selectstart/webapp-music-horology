@@ -140,7 +140,7 @@ function engravePlate(): void {
   movement3d?.setPlate(plate.cal, comps.jewels, plate.vph, plate.res);
 }
 
-/** Set once the 3D movement has loaded (?3d). */
+/** Set once the 3D movement has loaded. */
 let movement3d: Movement3D | null = null;
 /** The hand on its balance wheel, loaded with it. */
 let hand: BalanceHand | null = null;
@@ -458,9 +458,9 @@ if (DEMO) {
   specEl.classList.add('visible');
 }
 
-/* ── 3D movement (?3d): the whole movement as a real 3D model. Loaded
- *    only when asked for, and the SVG movement stays in charge if WebGL
- *    is unavailable. ────────────────────────────────────────────────── */
+/* ── 3D movement: the whole movement as a real 3D model, and what the
+ *    app opens with. The SVG movement stands in while it loads, and stays
+ *    in charge if WebGL is unavailable or the address says ?drawn. ───── */
 
 /** Where the lamp is with the phone held still, and how far it goes. */
 const LAMP_REST = { x: -0.35, y: 0.4, travel: 0.85 } as const;
@@ -481,13 +481,12 @@ async function open3D(): Promise<void> {
 
   // The drawn movement stands in until the first 3D picture is ready.
   document.body.dataset.loading = '';
-  views.hidden = false;
   show('solo');
   try {
     // One frame first, or a slow phone shows nothing while it builds.
     await new Promise(requestAnimationFrame);
     const { Movement3D: Movement, BalanceHand: Hand } = await import('./movement3d');
-    movement3d = new Movement(host, {
+    const movement = new Movement(host, {
       tap: tapMovement,
       press: (part) => {
         clicks.wake();
@@ -499,12 +498,14 @@ async function open3D(): Promise<void> {
       slip: () => clicks.play('slip'),
       regulate,
     });
+    await movement.prepare();
+    movement3d = movement;
     hand = new Hand(escapement, amplitude, startMusic);
     engravePlate();
+    views.hidden = false;
     void movement3d.photograph(() => delete document.body.dataset.loading);
   } catch (err) {
     console.warn('3D movement unavailable, showing the flat movement', err);
-    views.hidden = true;
     delete document.body.dataset.view;
     delete document.body.dataset.loading;
     return;
@@ -542,7 +543,7 @@ async function open3D(): Promise<void> {
   if (import.meta.env.DEV) Object.assign(window, { movement3d, hand, engine, escapement, amplitude, comps });
 }
 
-if (new URLSearchParams(location.search).has('3d')) void open3D();
+if (!new URLSearchParams(location.search).has('drawn')) void open3D();
 
 /* ── Render loop ───────────────────────────────────────────────────── */
 

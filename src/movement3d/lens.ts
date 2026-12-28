@@ -189,6 +189,15 @@ export class Lens {
     this.developMat.uniforms.uAspect.value = w / h;
   }
 
+  /** Get the scene's shaders ready without holding up the page. */
+  async prepare(scene: THREE.Scene, camera: THREE.PerspectiveCamera): Promise<void> {
+    // They depend on what is drawn into, so that has to be the film's.
+    this.renderer.setRenderTarget(this.exposure);
+    const ready = this.renderer.compileAsync(scene, camera);
+    this.renderer.setRenderTarget(null);
+    await ready;
+  }
+
   /**
    * Take one frame. `focus` is the distance to the plane kept sharp;
    * `pose` moves the scene to each exposure's instant. `still` says that
