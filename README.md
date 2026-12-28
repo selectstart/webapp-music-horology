@@ -34,7 +34,7 @@ Both modes use rolling-peak normalisation so quiet masters, loud masters, and AG
 | **Big date** | Section boundaries | Twin digit windows with gold bezels; only the disc that changed numerically snaps |
 
 ### 3D view
-Add `?3d` to the URL for the whole movement as a real 3D model: turn it around, hold the balance to stop the song, wind the crown, set the regulator, or take it apart into 35 pieces. Works with mouse or touch. Details are under [Running locally](#running-locally).
+The app opens with the whole movement as a real 3D model: turn it around, hold the balance to stop the song, wind the crown, set the regulator, or take it apart into 35 pieces. Works with mouse or touch. **Side by side** shows the drawn movement next to it, and `?drawn` in the URL opens the drawn one alone. Details are under [Running locally](#running-locally).
 
 ### Lighting & Materials
 - **Pointer-following bench lamp** — move your mouse to reposition the light source; all metal surfaces (bridges, wheels, jewels, hands) react via shared SVG gradient definitions, not per-element filters, so the scene runs at 60 fps
@@ -54,7 +54,7 @@ Open **http://localhost:5173** in your browser.
 
 Add `?demo` to the URL to run a synthetic signal (no audio required) — useful for visual tuning.
 
-Add `?3d` to see the whole movement as a real 3D model, on its own or side by side with the drawn one (`?demo&3d` combines both). Drag to look around, scroll to zoom in on whatever the pointer is over, move the pointer to move the lamp. It loads Three.js on demand; without WebGL the drawn movement stays.
+In the 3D view, drag to look around, scroll to zoom in on whatever the pointer is over, move the pointer to move the lamp. The drawn movement runs until the 3D one has loaded, and stays where there is no WebGL or no graphics chip. Add `?drawn` for the drawn movement alone, without loading Three.js (`?demo&drawn` combines both).
 
 Three parts of the 3D movement respond to a hand, by mouse or touch:
 
@@ -108,7 +108,7 @@ Every audio→mechanism mapping lives in [`src/mappings.ts`](src/mappings.ts) �
 
 - **Vite + TypeScript** — no framework, vanilla DOM
 - **SVG + requestAnimationFrame** — all rendering of the drawn movement; no canvas, no WebGL
-- **Three.js** — the 3D movement only, loaded when `?3d` is used
+- **Three.js** — the 3D movement, loaded after the page opens; not at all with `?drawn`
 - **Web Audio API** — AnalyserNode, OfflineAudioContext, MediaRecorder, MediaStreamAudioDestination
 - **Meyda** — real-time RMS, spectral centroid, Bark-band loudness
 - **web-audio-beat-detector** — file-mode BPM detection
