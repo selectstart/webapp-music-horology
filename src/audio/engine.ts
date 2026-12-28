@@ -1,5 +1,10 @@
 import Meyda from 'meyda';
 import type { MeydaFeaturesObject } from 'meyda';
+import { RateClock } from './clock';
+
+/** Below this speed a song also fades, as a record does under a hand. */
+const FADE_BELOW = 0.4;
+const loudnessAt = (rate: number): number => Math.min(1, rate / FADE_BELOW);
 
 /**
  * File-mode audio: decode, play, and extract features in real time.
@@ -25,7 +30,7 @@ export class AudioEngine {
   private source: AudioBufferSourceNode | null = null;
   private tap: GainNode | null = null;
   private meyda: ReturnType<typeof Meyda.createMeydaAnalyzer> | null = null;
-  private startedAt = 0;
+  private clock: RateClock | null = null;
   private recDest: MediaStreamAudioDestinationNode | null = null;
 
   /** Audio track for the share-loop recorder (null when not playing).
@@ -39,8 +44,14 @@ export class AudioEngine {
 
   private ensureCtx(): AudioContext {
     if (!this.ctx) this.ctx = new AudioContext();
-    if (this.ctx.state === 'suspended') void this.ctx.resume();
+    // Phones also have an 'interrupted' state, after a call for one.
+    if (this.ctx.state !== 'running') void this.ctx.resume();
     return this.ctx;
+  }
+
+  /** Call from a press: phones only let sound start from one. */
+  wake(): void {
+    this.ensureCtx();
   }
 
   async load(file: File): Promise<AudioBuffer> {
@@ -51,16 +62,19 @@ export class AudioEngine {
     return this.buffer;
   }
 
-  play(): void {
+  /** Play from the start, at a share of normal speed. */
+  play(rate = 1): void {
     if (!this.buffer) return;
     const ctx = this.ensureCtx();
     this.stop();
 
     this.tap = ctx.createGain();
+    this.tap.gain.value = loudnessAt(rate);
     this.tap.connect(ctx.destination);
 
     this.source = ctx.createBufferSource();
     this.source.buffer = this.buffer;
+    this.source.playbackRate.value = rate;
     this.source.connect(this.tap);
     this.source.onended = () => {
       this.rms = 0;
@@ -89,13 +103,29 @@ export class AudioEngine {
     });
     this.meyda.start();
 
-    this.startedAt = ctx.currentTime;
+    this.clock = new RateClock(ctx.currentTime, rate);
     this.source.start();
+  }
+
+  /**
+   * Change the song's speed, 0 = stopped. Pitch follows, as on a record.
+   * Safe to call every frame.
+   */
+  setRate(rate: number): void {
+    if (!this.ctx || !this.source || !this.tap || !this.clock) return;
+    const ramp = this.clock.ramp(this.ctx.currentTime, Math.max(0, rate));
+    if (!ramp) return;
+    const { playbackRate } = this.source;
+    const { gain } = this.tap;
+    playbackRate.setValueAtTime(ramp.from, ramp.start);
+    playbackRate.linearRampToValueAtTime(ramp.to, ramp.end);
+    gain.setValueAtTime(loudnessAt(ramp.from), ramp.start);
+    gain.linearRampToValueAtTime(loudnessAt(ramp.to), ramp.end);
   }
 
   /** Song position in seconds (frozen while the context is suspended). */
   get songTime(): number {
-    return this.ctx ? this.ctx.currentTime - this.startedAt : 0;
+    return this.ctx && this.clock ? this.clock.at(this.ctx.currentTime) : 0;
   }
 
   get playing(): boolean {
@@ -108,7 +138,7 @@ export class AudioEngine {
   }
 
   async resume(): Promise<void> {
-    if (this.ctx?.state === 'suspended') await this.ctx.resume();
+    if (this.ctx && this.ctx.state !== 'running') await this.ctx.resume();
   }
 
   stop(): void {
